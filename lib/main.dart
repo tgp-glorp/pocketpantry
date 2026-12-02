@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pocketpantry/objects/food.dart';
 import 'package:pocketpantry/Views/addFoodView.dart';
 import 'package:pocketpantry/Views/FoodDetailsView.dart';
@@ -13,18 +14,22 @@ class PocketPantry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: "PocketPantry",
-      home: HomeScreen(),
+      title: 'PocketPantry',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF4CAF50),
+        ),
         useMaterial3: true,
       ),
+      home: const HomeScreen(),
     );
   }
 }
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
   @override
   State<HomeScreen> createState() => HomeScreenState();
 }
@@ -50,7 +55,8 @@ class HomeScreenState extends State<HomeScreen> {
 
   void sortFood() {
     foodStored.sort((a, b) {
-      int nameComparison = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      int nameComparison =
+          a.name.toLowerCase().compareTo(b.name.toLowerCase());
 
       if (nameComparison != 0) {
         return nameComparison;
@@ -60,84 +66,180 @@ class HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  Color getStatusColor(Food food) {
+    switch (food.getStatus()) {
+      case "Expired":
+        return Colors.red;
+      case "Soon":
+        return Colors.orange;
+      default:
+        return Colors.green;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     sortFood();
   }
 
+  Future<void> addFood() async {
+    final newFood = await Navigator.push<Food>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddFoodView(),
+      ),
+    );
+
+    if (newFood != null) {
+      setState(() {
+        foodStored.add(newFood);
+        sortFood();
+      });
+    }
+  }
+
+  Future<void> openFoodDetails(Food food) async {
+    final shouldDelete = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FoodDetailsView(food: food),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (shouldDelete == true) {
+      setState(() {
+        foodStored.remove(food);
+      });
+    } else {
+      setState(() {
+        sortFood();
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("PocketPantry (${foodStored.length})")),
+      backgroundColor: const Color(0xFFF5F7F2),
+
+      appBar: AppBar(
+        title: Text(
+          "PocketPantry (${foodStored.length})",
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: const Color(0xFFF5F7F2),
+        elevation: 0,
+      ),
+
       body: foodStored.isEmpty
           ? Center(
-              child: Text(
-                "Your pantry is empty",
-                style: TextStyle(fontSize: 18),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.kitchen_outlined,
+                    size: 75,
+                    color: Colors.grey.shade400,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    "Your pantry is empty.",
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    "Add some food to get started!",
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ],
               ),
             )
           : ListView.builder(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 10,
+              ),
               itemCount: foodStored.length,
               itemBuilder: (context, index) {
-                Food food = foodStored[index];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 5,
+                final food = foodStored[index];
+                final statusColor = getStatusColor(food);
+
+                return Card(
+                  color: Colors.white,
+                  elevation: 1,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: ListTile(
-                    title: Text(food.name),
-                    subtitle: Text(
-                      "${food.getExpiryText()} -${food.storageLocation}",
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
                     ),
+
+                    leading: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE8F5E9),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.fastfood_outlined,
+                        color: Color(0xFF388E3C),
+                      ),
+                    ),
+
+                    title: Text(
+                      food.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 5),
+                      child: Text(
+                        "${food.getExpiryText()} · ${food.storageLocation}",
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+
                     trailing: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 12,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: food.getStatus() == "Expired"
-                            ? Colors.red.shade200
-                            : food.getStatus() == "OK"
-                            ? Colors.green.shade200
-                            : Colors.orange.shade200,
+                        color: statusColor.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         food.getStatus(),
                         style: TextStyle(
-                          color: food.getStatus() == "Expired"
-                              ? Colors.red.shade900
-                              : food.getStatus() == "OK"
-                              ? Colors.green.shade900
-                              : Colors.orange.shade900,
+                          color: statusColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
                         ),
                       ),
                     ),
-                    shape: RoundedRectangleBorder(
-                      side: BorderSide(color: Colors.grey.shade300),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    onTap: () async {
-                      final shouldDelete = await Navigator.push<bool>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => FoodDetailsView(food: food),
-                        ),
-                      );
 
-                      if (!mounted) return;
-
-                      if (shouldDelete == true) {
-                        setState(() {
-                          foodStored.remove(food);
-                        });
-                      } else {
-                        setState(() {
-                          sortFood();
-                        });
-                      }
+                    onTap: () {
+                      openFoodDetails(food);
                     },
                   ),
                 );
@@ -145,20 +247,10 @@ class HomeScreenState extends State<HomeScreen> {
             ),
 
       floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          final newFood = await Navigator.push<Food>(
-            context,
-            MaterialPageRoute(builder: (context) => const AddFoodView()),
-          );
-
-          if (newFood != null) {
-            setState(() {
-              foodStored.add(newFood);
-              sortFood();
-            });
-          }
-        },
-        child: Icon(Icons.add),
+        onPressed: addFood,
+        backgroundColor: const Color(0xFF4CAF50),
+        foregroundColor: Colors.white,
+        child: const Icon(Icons.add),
       ),
     );
   }
