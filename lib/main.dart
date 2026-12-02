@@ -42,15 +42,7 @@ class HomeScreenState extends State<HomeScreen> {
   static const String storageKey = 'foods';
 
   void sortFood() {
-    foodStored.sort((a, b) {
-      int nameComparison = a.name.toLowerCase().compareTo(b.name.toLowerCase());
-
-      if (nameComparison != 0) {
-        return nameComparison;
-      }
-
-      return a.getDaysLeft().compareTo(b.getDaysLeft());
-    });
+    Food.sortFoods(foodStored);
   }
 
   Color getStatusColor(Food food) {

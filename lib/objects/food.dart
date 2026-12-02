@@ -75,4 +75,18 @@ class Food {
 
     return food;
   }
+
+  static void sortFoods(List<Food> foods) {
+  foods.sort((a, b) {
+    int nameComparison =
+        a.name.toLowerCase().compareTo(b.name.toLowerCase());
+
+    if (nameComparison != 0) {
+      return nameComparison;
+    }
+
+    return a.getDaysLeft().compareTo(b.getDaysLeft());
+  });
+}
+  
 }
