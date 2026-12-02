@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pocketpantry/objects/food.dart';
-
+import 'package:pocketpantry/Views/addFoodView.dart';
 void main() {
   runApp(const PocketPantry());
 }
@@ -24,10 +24,11 @@ class PocketPantry extends StatelessWidget {
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class HomeScreenState extends State<HomeScreen> {
+  
   List<Food> foodStored = [
     Food(
       name: "Milk",
@@ -61,42 +62,61 @@ class _HomeScreenState extends State<HomeScreen> {
               itemCount: foodStored.length,
               itemBuilder: (context, index) {
                 Food food = foodStored[index];
-                return ListTile(
-                  title: Text(food.name),
-                  subtitle: Text(
-                    "${food.getExpiryText()} -${food.storageLocation}",
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
                   ),
-                  trailing: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: food.getStatus() == "Expired"
-                          ? Colors.red.shade200
-                          : food.getStatus() == "OK"
-                          ? Colors.green.shade200
-                          : Colors.orange.shade200,
-                      borderRadius: BorderRadius.circular(20),
+                  child: ListTile(
+                    title: Text(food.name),
+                    subtitle: Text(
+                      "${food.getExpiryText()} -${food.storageLocation}",
                     ),
-                    child: Text(
-                      food.getStatus(),
-                      style: TextStyle(
+                    trailing: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
                         color: food.getStatus() == "Expired"
-                            ? Colors.red.shade900
+                            ? Colors.red.shade200
                             : food.getStatus() == "OK"
-                            ? Colors.green.shade900
-                            : Colors.orange.shade900,
+                            ? Colors.green.shade200
+                            : Colors.orange.shade200,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        food.getStatus(),
+                        style: TextStyle(
+                          color: food.getStatus() == "Expired"
+                              ? Colors.red.shade900
+                              : food.getStatus() == "OK"
+                              ? Colors.green.shade900
+                              : Colors.orange.shade900,
+                        ),
                       ),
                     ),
-                  ),
-                  shape: RoundedRectangleBorder(
-                    side:BorderSide(color: Colors.grey.shade300),
-                    borderRadius: BorderRadius.circular(10)
+                    shape: RoundedRectangleBorder(
+                      side: BorderSide(color: Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 );
               },
             ),
 
       floatingActionButton: FloatingActionButton(
-        onPressed: () {},
+        onPressed: () async {
+          final newFood=await
+          Navigator.push<Food>(context, 
+          MaterialPageRoute(builder: (context)=>const AddFoodView()));
+
+          if(newFood!=null){
+            setState(() {
+              foodStored.add(newFood);
+            });
+          }
+        },
         child: Icon(Icons.add),
       ),
     );
