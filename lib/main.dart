@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pocketpantry/objects/food.dart';
 import 'package:pocketpantry/Views/addFoodView.dart';
+import 'package:pocketpantry/Views/FoodDetailsView.dart';
+
 void main() {
   runApp(const PocketPantry());
 }
@@ -28,7 +30,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class HomeScreenState extends State<HomeScreen> {
-  
   List<Food> foodStored = [
     Food(
       name: "Milk",
@@ -47,10 +48,28 @@ class HomeScreenState extends State<HomeScreen> {
     ),
   ];
 
+  void sortFood() {
+    foodStored.sort((a, b) {
+      int nameComparison = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+
+      if (nameComparison != 0) {
+        return nameComparison;
+      }
+
+      return a.getDaysLeft().compareTo(b.getDaysLeft());
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    sortFood();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("PocketPantry")),
+      appBar: AppBar(title: Text("PocketPantry (${foodStored.length})")),
       body: foodStored.isEmpty
           ? Center(
               child: Text(
@@ -100,6 +119,26 @@ class HomeScreenState extends State<HomeScreen> {
                       side: BorderSide(color: Colors.grey.shade300),
                       borderRadius: BorderRadius.circular(10),
                     ),
+                    onTap: () async {
+                      final shouldDelete = await Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => FoodDetailsView(food: food),
+                        ),
+                      );
+
+                      if (!mounted) return;
+
+                      if (shouldDelete == true) {
+                        setState(() {
+                          foodStored.remove(food);
+                        });
+                      } else {
+                        setState(() {
+                          sortFood();
+                        });
+                      }
+                    },
                   ),
                 );
               },
@@ -107,13 +146,15 @@ class HomeScreenState extends State<HomeScreen> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
-          final newFood=await
-          Navigator.push<Food>(context, 
-          MaterialPageRoute(builder: (context)=>const AddFoodView()));
+          final newFood = await Navigator.push<Food>(
+            context,
+            MaterialPageRoute(builder: (context) => const AddFoodView()),
+          );
 
-          if(newFood!=null){
+          if (newFood != null) {
             setState(() {
               foodStored.add(newFood);
+              sortFood();
             });
           }
         },
