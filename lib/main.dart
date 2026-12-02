@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pocketpantry/objects/food.dart';
 import 'package:pocketpantry/Views/addFoodView.dart';
 import 'package:pocketpantry/Views/FoodDetailsView.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'dart:convert';
 
 void main() {
   runApp(const PocketPantry());
@@ -17,9 +20,7 @@ class PocketPantry extends StatelessWidget {
       title: 'PocketPantry',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF4CAF50),
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF4CAF50)),
         useMaterial3: true,
       ),
       home: const HomeScreen(),
@@ -35,28 +36,14 @@ class HomeScreen extends StatefulWidget {
 }
 
 class HomeScreenState extends State<HomeScreen> {
-  List<Food> foodStored = [
-    Food(
-      name: "Milk",
-      expiryDate: DateTime.now().add(const Duration(days: 2)),
-      storageLocation: "Fridge",
-    ),
-    Food(
-      name: "Bread",
-      expiryDate: DateTime.now().add(const Duration(days: 5)),
-      storageLocation: "Pantry",
-    ),
-    Food(
-      name: "Yogurt",
-      expiryDate: DateTime.now().subtract(const Duration(days: 1)),
-      storageLocation: "Fridge",
-    ),
-  ];
+  List<Food> foodStored = [];
+  bool isLoading = true;
+
+  static const String storageKey = 'foods';
 
   void sortFood() {
     foodStored.sort((a, b) {
-      int nameComparison =
-          a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      int nameComparison = a.name.toLowerCase().compareTo(b.name.toLowerCase());
 
       if (nameComparison != 0) {
         return nameComparison;
@@ -80,31 +67,67 @@ class HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    sortFood();
+    loadFoods();
+  }
+
+  Future<void> saveFoods() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final encodedFoods = jsonEncode(
+      foodStored.map((food) => food.toMap()).toList(),
+    );
+
+    await prefs.setString(storageKey, encodedFoods);
+  }
+
+  Future<void> loadFoods() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      final savedFoods = prefs.getString(storageKey);
+
+      if (savedFoods != null) {
+        final List<dynamic> decodedFoods = jsonDecode(savedFoods);
+
+        foodStored = decodedFoods.map((item) {
+          return Food.fromMap(Map<String, dynamic>.from(item));
+        }).toList();
+      }
+
+      sortFood();
+    } catch (e) {
+      debugPrint('Error loading foods: $e');
+      foodStored = [];
+    }
+
+    if (mounted) {
+      setState(() {
+        isLoading = false;
+      });
+    }
   }
 
   Future<void> addFood() async {
     final newFood = await Navigator.push<Food>(
       context,
-      MaterialPageRoute(
-        builder: (context) => AddFoodView(),
-      ),
+      MaterialPageRoute(builder: (context) => AddFoodView()),
     );
-
+    if(!mounted){
+      return;
+    }
     if (newFood != null) {
       setState(() {
         foodStored.add(newFood);
         sortFood();
       });
+      await saveFoods();
     }
   }
 
   Future<void> openFoodDetails(Food food) async {
     final shouldDelete = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        builder: (context) => FoodDetailsView(food: food),
-      ),
+      MaterialPageRoute(builder: (context) => FoodDetailsView(food: food)),
     );
 
     if (!mounted) return;
@@ -118,6 +141,7 @@ class HomeScreenState extends State<HomeScreen> {
         sortFood();
       });
     }
+    await saveFoods();
   }
 
   @override
@@ -128,15 +152,15 @@ class HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: Text(
           "PocketPantry (${foodStored.length})",
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: const Color(0xFFF5F7F2),
         elevation: 0,
       ),
 
-      body: foodStored.isEmpty
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : foodStored.isEmpty
           ? Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -149,26 +173,18 @@ class HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 16),
                   const Text(
                     "Your pantry is empty.",
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     "Add some food to get started!",
-                    style: TextStyle(
-                      color: Colors.grey.shade600,
-                    ),
+                    style: TextStyle(color: Colors.grey.shade600),
                   ),
                 ],
               ),
             )
           : ListView.builder(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 10,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               itemCount: foodStored.length,
               itemBuilder: (context, index) {
                 final food = foodStored[index];
@@ -247,7 +263,7 @@ class HomeScreenState extends State<HomeScreen> {
             ),
 
       floatingActionButton: FloatingActionButton(
-        onPressed: addFood,
+        onPressed: isLoading ? null : addFood,
         backgroundColor: const Color(0xFF4CAF50),
         foregroundColor: Colors.white,
         child: const Icon(Icons.add),
